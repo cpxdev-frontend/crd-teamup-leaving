@@ -1,5 +1,6 @@
-export const PHOTON_URL = 'https://proxy.corsfix.com/?https://photon.komoot.io/api/';
-export const PHOTON_REVERSE_URL = 'https://proxy.corsfix.com/?https://photon.komoot.io/reverse';
+export const CORS_PROXY = 'https://proxy.corsfix.com/?';
+export const PHOTON_URL = 'https://photon.komoot.io/api/';
+export const PHOTON_REVERSE_URL = 'https://photon.komoot.io/reverse';
 
 export const BANGKOK_BIAS = { lat: 13.7563, lon: 100.5018 };
 export const PHOTON_SEARCH_LIMIT = 8;
@@ -49,6 +50,7 @@ export async function searchPlaces(
   query,
   { signal, limit = PHOTON_SEARCH_LIMIT } = {},
 ) {
+  // ใส่พารามิเตอร์ให้ URL ของ Photon ก่อน แล้วค่อยต่อ proxy ตอน fetch
   const url = new URL(PHOTON_URL);
   url.searchParams.set('q', query);
   url.searchParams.set('limit', String(limit));
@@ -58,20 +60,21 @@ export async function searchPlaces(
   const controller = new AbortController();
   const abortFromCaller = () => controller.abort();
   let timedOut = false;
-  let timeoutId;
 
   if (signal) {
     if (signal.aborted) controller.abort();
     else signal.addEventListener('abort', abortFromCaller, { once: true });
   }
 
-  timeoutId = setTimeout(() => {
+  const timeoutId = setTimeout(() => {
     timedOut = true;
     controller.abort();
   }, PHOTON_SEARCH_TIMEOUT_MS);
 
   try {
-    const response = await fetch(url, { signal: controller.signal });
+    const response = await fetch(`${CORS_PROXY}${url}`, {
+      signal: controller.signal,
+    });
     if (!response.ok) throw new Error('Location search failed');
 
     const data = await response.json();
@@ -92,7 +95,7 @@ export async function reverseGeocode(coordinates, signal) {
   url.searchParams.set('lat', String(coordinates.lat));
   url.searchParams.set('lon', String(coordinates.lng));
 
-  const response = await fetch(url, { signal });
+  const response = await fetch(`${CORS_PROXY}${url}`, { signal });
   if (!response.ok) throw new Error('Reverse geocoding failed');
 
   const data = await response.json();
