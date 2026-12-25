@@ -144,7 +144,7 @@ function toDateTimeString(date, time) {
 function toLocation(type, locationName, coordinates) {
   if (type?.key !== 'wfh') return null;
 
-  const name = locationName.trim() || (coordinates ? 'ตำแหน่งที่ปักหมุด' : '');
+  const name = locationName.trim();
   const mapUrl = coordinates
     ? `https://www.google.com/maps?q=${coordinates.lat},${coordinates.lng}`
     : name
@@ -202,7 +202,7 @@ export default function LeaveForm() {
     setValues((current) => ({
       ...current,
       locationName,
-      coordinates: coordinates === undefined ? current.coordinates : coordinates,
+      coordinates: coordinates ?? null,
     }));
     setErrors((current) => ({ ...current, location: undefined }));
     setSubmitError('');
@@ -221,10 +221,11 @@ export default function LeaveForm() {
     try {
       const name = await reverseGeocode(coordinates, controller.signal);
       if (controller.signal.aborted) return;
-      setValues((current) => ({ ...current, locationName: name || 'ตำแหน่งที่ปักหมุด' }));
+      if (name) {
+        setValues((current) => ({ ...current, locationName: name }));
+      }
     } catch (error) {
       if (error.name === 'AbortError') return;
-      setValues((current) => ({ ...current, locationName: 'ตำแหน่งที่ปักหมุด' }));
     }
   };
 
