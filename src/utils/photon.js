@@ -1,5 +1,5 @@
-export const CORS_PROXY = 'https://proxy.corsfix.com/?';
-const CORSFIX_HEADERS = {};
+import corsfix, { CorsfixError } from 'corsfix';
+
 export const PHOTON_URL = 'https://photon.komoot.io/api/';
 export const PHOTON_REVERSE_URL = 'https://photon.komoot.io/reverse';
 
@@ -47,11 +47,28 @@ export function toOption(feature, index) {
   };
 }
 
+// เรียก API ผ่าน Corsfix SDK แล้วคืนค่าเป็น JSON
+async function fetchJson(url, { signal, errorMessage }) {
+  try {
+    const response = await corsfix.fetch(url, { signal });
+    // error จาก Photon เอง (เช่น 400, 500) ยังต้องเช็ก response.ok
+    if (!response.ok) throw new Error(errorMessage);
+    return await response.json();
+  } catch (error) {
+    // error จากตัว proxy (เช่น โดเมนไม่ได้ลงทะเบียน, rate limit)
+    // เก็บรายละเอียดไว้ใน cause เพื่อใช้ debug
+    if (error instanceof CorsfixError) {
+      throw new Error(errorMessage, { cause: error });
+    }
+    throw error;
+  }
+}
+
 export async function searchPlaces(
   query,
   { signal, limit = PHOTON_SEARCH_LIMIT } = {},
 ) {
-  // ใส่พารามิเตอร์ให้ URL ของ Photon ก่อน แล้วค่อยต่อ proxy ตอน fetch
+  // ส่ง URL ของ Photon ให้ corsfix ได้เลย SDK จะ encode และต่อ proxy ให้เอง
   const url = new URL(PHOTON_URL);
   url.searchParams.set('q', query);
   url.searchParams.set('limit', String(limit));
@@ -73,13 +90,10 @@ export async function searchPlaces(
   }, PHOTON_SEARCH_TIMEOUT_MS);
 
   try {
-    const response = await fetch(`${CORS_PROXY}${url}`, {
+    const data = await fetchJson(url, {
       signal: controller.signal,
-      headers: CORSFIX_HEADERS,
+      errorMessage: 'Location search failed',
     });
-    if (!response.ok) throw new Error('Location search failed');
-
-    const data = await response.json();
     return (data.features || [])
       .map(toOption)
       .filter((option) => option.coordinates);
@@ -97,13 +111,10 @@ export async function reverseGeocode(coordinates, signal) {
   url.searchParams.set('lat', String(coordinates.lat));
   url.searchParams.set('lon', String(coordinates.lng));
 
-  const response = await fetch(`${CORS_PROXY}${url}`, {
+  const data = await fetchJson(url, {
     signal,
-    headers: CORSFIX_HEADERS,
+    errorMessage: 'Reverse geocoding failed',
   });
-  if (!response.ok) throw new Error('Reverse geocoding failed');
-
-  const data = await response.json();
   const feature = data.features?.[0];
   return feature ? toOption(feature, 0).label : '';
 }
