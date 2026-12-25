@@ -1,4 +1,7 @@
 export const CORS_PROXY = 'https://proxy.corsfix.com/?';
+const CORSFIX_HEADERS = {
+  'x-corsfix-key': 'cfx_bd101a40240944ab1dee4b2323dae67f',
+};
 export const PHOTON_URL = 'https://photon.komoot.io/api/';
 export const PHOTON_REVERSE_URL = 'https://photon.komoot.io/reverse';
 
@@ -74,6 +77,7 @@ export async function searchPlaces(
   try {
     const response = await fetch(`${CORS_PROXY}${url}`, {
       signal: controller.signal,
+      headers: CORSFIX_HEADERS,
     });
     if (!response.ok) throw new Error('Location search failed');
 
@@ -95,7 +99,10 @@ export async function reverseGeocode(coordinates, signal) {
   url.searchParams.set('lat', String(coordinates.lat));
   url.searchParams.set('lon', String(coordinates.lng));
 
-  const response = await fetch(`${CORS_PROXY}${url}`, { signal });
+  const response = await fetch(`${CORS_PROXY}${url}`, {
+    signal,
+    headers: CORSFIX_HEADERS,
+  });
   if (!response.ok) throw new Error('Reverse geocoding failed');
 
   const data = await response.json();
