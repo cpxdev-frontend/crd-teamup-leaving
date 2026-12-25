@@ -110,7 +110,7 @@ export default function App() {
                 CRD - CHG Leaving Form (To Teamup.com)
               </Typography>
               <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 680 }}>
-                ระบบช่วยอำนวนความสะดวกและลดความยุ่งยากในการระบุการลางาน / WFH ต่างๆ โดยระบบจะเพิ่มข้อมูลใน https://teamup.com/ks6e1g389wa83u5u9i เหมือนกับช่องทางเดิม
+                ระบบช่วยอำนวนความสะดวกและลดความยุ่งยากในการระบุการลางาน / WFH ต่างๆ โดยระบบจะเพิ่มข้อมูลใน <a href='https://teamup.com/ks6e1g389wa83u5u9i' target='_blank'>Teamup</a> เหมือนกับช่องทางเดิม
               </Typography>
               <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', pt: 1 }}>
                 <Chip label={BANGKOK_LABEL} size="small" />

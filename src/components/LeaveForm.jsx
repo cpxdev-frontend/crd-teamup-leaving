@@ -43,7 +43,7 @@ import { isWithinRadius } from '../utils/geo';
 import { reverseGeocode } from '../utils/photon';
 
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
-const API_URL = import.meta.env.VITE_LEAVE_API_URL || 'https://cpxdevweb.azurewebsites.net/crd';
+const API_URL = import.meta.env.VITE_LEAVE_API_URL || 'https://cpxdevweb.azurewebsites.net/crd/create';
 const MEDICAL_CERTIFICATE_MESSAGE = 'จำเป็นต้องขอใบรับรองแพทย์ก่อนกลับเข้าทำงาน';
 const LEAVE_BALANCE_WARNINGS = {
   sick: {

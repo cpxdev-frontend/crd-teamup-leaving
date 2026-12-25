@@ -1,7 +1,5 @@
-import corsfix, { CorsfixError } from 'corsfix';
-
-export const PHOTON_URL = 'https://photon.komoot.io/api/';
-export const PHOTON_REVERSE_URL = 'https://photon.komoot.io/reverse';
+export const PHOTON_URL = 'https://cpxdevweb.azurewebsites.net/crd/getplace';
+export const PHOTON_REVERSE_URL = 'https://cpxdevweb.azurewebsites.net/crd/getreverse';
 
 export const BANGKOK_BIAS = { lat: 13.7563, lon: 100.5018 };
 export const PHOTON_SEARCH_LIMIT = 8;
@@ -47,28 +45,18 @@ export function toOption(feature, index) {
   };
 }
 
-// เรียก API ผ่าน Corsfix SDK แล้วคืนค่าเป็น JSON
+// เรียก API แล้วคืนค่าเป็น JSON
 async function fetchJson(url, { signal, errorMessage }) {
-  try {
-    const response = await corsfix.fetch(url, { signal });
-    // error จาก Photon เอง (เช่น 400, 500) ยังต้องเช็ก response.ok
-    if (!response.ok) throw new Error(errorMessage);
-    return await response.json();
-  } catch (error) {
-    // error จากตัว proxy (เช่น โดเมนไม่ได้ลงทะเบียน, rate limit)
-    // เก็บรายละเอียดไว้ใน cause เพื่อใช้ debug
-    if (error instanceof CorsfixError) {
-      throw new Error(errorMessage, { cause: error });
-    }
-    throw error;
-  }
+  const response = await fetch(url, { signal });
+  // error จาก Photon เอง (เช่น 400, 500) ยังต้องเช็ก response.ok
+  if (!response.ok) throw new Error(errorMessage);
+  return await response.json();
 }
 
 export async function searchPlaces(
   query,
   { signal, limit = PHOTON_SEARCH_LIMIT } = {},
 ) {
-  // ส่ง URL ของ Photon ให้ corsfix ได้เลย SDK จะ encode และต่อ proxy ให้เอง
   const url = new URL(PHOTON_URL);
   url.searchParams.set('q', query);
   url.searchParams.set('limit', String(limit));
