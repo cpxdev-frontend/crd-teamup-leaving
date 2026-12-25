@@ -113,11 +113,10 @@ export default function App() {
                 ONE TEAM · ONE LEAVE REQUEST
               </Typography>
               <Typography variant="h3" component="h1">
-                แจ้งลา / Work from anywhere
+                CRD - CHG Leaving Form (To Teamup.com)
               </Typography>
               <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 680 }}>
-                เลือกชื่อ ประเภทการลา และวันเวลาได้ในหน้าเดียว
-                ระบบบันทึกเวลาเป็นเวลาประเทศไทยทุกขั้นตอน
+                ระบบช่วยอำนวนความสะดวกและลดความยุ่งยากในการระบุการลางาน / WFH ต่างๆ โดยระบบจะเพิ่มข้อมูลใน https://teamup.com/ks6e1g389wa83u5u9i เหมือนกับช่องทางเดิม
               </Typography>
               <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', pt: 1 }}>
                 <Chip label={BANGKOK_LABEL} size="small" />
