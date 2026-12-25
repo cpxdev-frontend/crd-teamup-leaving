@@ -1,7 +1,5 @@
 export const CORS_PROXY = 'https://proxy.corsfix.com/?';
-const CORSFIX_HEADERS = {
-  'x-corsfix-key': 'cfx_bd101a40240944ab1dee4b2323dae67f',
-};
+const CORSFIX_HEADERS = {};
 export const PHOTON_URL = 'https://photon.komoot.io/api/';
 export const PHOTON_REVERSE_URL = 'https://photon.komoot.io/reverse';
 
