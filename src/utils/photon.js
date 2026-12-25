@@ -1,5 +1,5 @@
-export const PHOTON_URL = 'https://photon.komoot.io/api/';
-export const PHOTON_REVERSE_URL = 'https://photon.komoot.io/reverse';
+export const PHOTON_URL = 'https://proxy.corsfix.com/?https://photon.komoot.io/api/';
+export const PHOTON_REVERSE_URL = 'https://proxy.corsfix.com/?https://photon.komoot.io/reverse';
 
 export const BANGKOK_BIAS = { lat: 13.7563, lon: 100.5018 };
 export const PHOTON_SEARCH_LIMIT = 8;
