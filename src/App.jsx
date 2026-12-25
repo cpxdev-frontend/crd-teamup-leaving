@@ -90,12 +90,6 @@ export default function App() {
                   Central Retail Digital
                 </Typography>
               </Box>
-              <Chip
-                size="small"
-                label="GMT+7"
-                variant="outlined"
-                sx={{ display: { xs: 'none', sm: 'flex' } }}
-              />
               <Tooltip title={mode === 'dark' ? 'โหมดสว่าง' : 'โหมดมืด'}>
                 <IconButton onClick={toggleMode} color="inherit" aria-label="สลับโหมด">
                   {mode === 'dark' ? <LightModeIcon /> : <DarkModeIcon />}
