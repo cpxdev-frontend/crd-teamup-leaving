@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Box,
@@ -8,12 +8,13 @@ import {
   Paper,
   Stack,
   Typography,
-} from '@mui/material';
-import EventBusyIcon from '@mui/icons-material/EventBusy';
-import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
-import DateRangeIcon from '@mui/icons-material/DateRange';
-import HomeWorkIcon from '@mui/icons-material/HomeWork';
-import RefreshIcon from '@mui/icons-material/Refresh';
+} from "@mui/material";
+import EventBusyIcon from "@mui/icons-material/EventBusy";
+import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import DateRangeIcon from "@mui/icons-material/DateRange";
+import HomeWorkIcon from "@mui/icons-material/HomeWork";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import LogoutIcon from "@mui/icons-material/Logout";
 import {
   ArcElement,
   BarElement,
@@ -22,49 +23,70 @@ import {
   Legend,
   LinearScale,
   Tooltip,
-} from 'chart.js';
-import { Bar, Doughnut } from 'react-chartjs-2';
-import { LEAVE_TYPES } from '../constants';
-import { buildLeaveStats } from '../utils/leaveStats';
+} from "chart.js";
+import { Bar, Doughnut } from "react-chartjs-2";
+import { LEAVE_TYPES } from "../constants";
+import { buildLeaveStats } from "../utils/leaveStats";
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend);
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  ArcElement,
+  Tooltip,
+  Legend,
+);
 
-const LIST_API_URL = import.meta.env.VITE_LEAVE_LIST_API_URL
-  || 'https://cpxdevweb.azurewebsites.net/crd/list';
+const LIST_API_URL =
+  import.meta.env.VITE_LEAVE_LIST_API_URL ||
+  "https://cpxdevweb.azurewebsites.net/crd/list";
 
-const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const MONTHS = [
+  "ม.ค.",
+  "ก.พ.",
+  "มี.ค.",
+  "เม.ย.",
+  "พ.ค.",
+  "มิ.ย.",
+  "ก.ค.",
+  "ส.ค.",
+  "ก.ย.",
+  "ต.ค.",
+  "พ.ย.",
+  "ธ.ค.",
+];
 
 const TYPE_COLORS = {
-  sick: '#3b82f6',
-  vacation: '#f5b942',
-  personal: '#a855f7',
+  sick: "#3b82f6",
+  vacation: "#f5b942",
+  personal: "#a855f7",
 };
 
-const WFH_COLOR = '#22c55e';
+const WFH_COLOR = "#22c55e";
 
 // สถิติการลานับเฉพาะการลา (ไม่รวม WFH) ส่วน WFH แสดงแยกในส่วนของตัวเอง
-const LEAVE_SERIES = LEAVE_TYPES
-  .filter((type) => type.key !== 'wfh')
-  .map((type) => ({
+const LEAVE_SERIES = LEAVE_TYPES.filter((type) => type.key !== "wfh").map(
+  (type) => ({
     key: type.key,
     label: type.label,
-    color: TYPE_COLORS[type.key] ?? '#94a3b8',
-  }));
+    color: TYPE_COLORS[type.key] ?? "#94a3b8",
+  }),
+);
 
 function formatCount(value) {
   const count = Math.round(Number(value) || 0);
-  return count.toLocaleString('th-TH');
+  return count.toLocaleString("th-TH");
 }
 
 export default function Dashboard({ mode }) {
-  const dark = mode === 'dark';
-  const textColor = dark ? '#9aa4b2' : '#5b6472';
-  const gridColor = dark ? 'rgba(255,255,255,0.08)' : 'rgba(17,24,39,0.08)';
-  const paperColor = dark ? '#101623' : '#ffffff';
+  const dark = mode === "dark";
+  const textColor = dark ? "#9aa4b2" : "#5b6472";
+  const gridColor = dark ? "rgba(255,255,255,0.08)" : "rgba(17,24,39,0.08)";
+  const paperColor = dark ? "#101623" : "#ffffff";
 
   const [payload, setPayload] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -72,18 +94,22 @@ export default function Dashboard({ mode }) {
 
     const load = async () => {
       setLoading(true);
-      setError('');
+      setError("");
       try {
-        const response = await fetch(LIST_API_URL, { signal: controller.signal });
+        const response = await fetch(LIST_API_URL, {
+          signal: controller.signal,
+        });
         const json = await response.json().catch(() => ({}));
         if (!response.ok || json.status !== true || !Array.isArray(json.data)) {
-          throw new Error(json.message || `โหลดข้อมูลไม่สำเร็จ (${response.status})`);
+          throw new Error(
+            json.message || `โหลดข้อมูลไม่สำเร็จ (${response.status})`,
+          );
         }
         setPayload(json);
       } catch (err) {
-        if (err?.name === 'AbortError') return;
+        if (err?.name === "AbortError") return;
         setPayload(null);
-        setError(err?.message || 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+        setError(err?.message || "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้");
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -94,7 +120,8 @@ export default function Dashboard({ mode }) {
   }, [reloadKey]);
 
   const stats = useMemo(
-    () => (payload ? buildLeaveStats(payload.data, { year: payload.year }) : null),
+    () =>
+      payload ? buildLeaveStats(payload.data, { year: payload.year }) : null,
     [payload],
   );
 
@@ -104,23 +131,23 @@ export default function Dashboard({ mode }) {
     if (!stats) return [];
     return [
       {
-        label: 'พบข้อมูลการลาในวันนี้',
+        label: "พบข้อมูลการลาในวันนี้",
         value: formatCount(stats.kpis.todayLeaveCount),
-        unit: 'รายการ',
+        unit: "รายการ",
         icon: EventBusyIcon,
         color: TYPE_COLORS.sick,
       },
       {
-        label: 'ลาเดือนนี้',
+        label: "ลาเดือนนี้",
         value: formatCount(stats.kpis.monthLeaveCount),
-        unit: 'ครั้ง',
+        unit: "ครั้ง",
         icon: CalendarMonthIcon,
         color: TYPE_COLORS.vacation,
       },
       {
-        label: 'ลาปีนี้',
+        label: "ลาปีนี้",
         value: formatCount(stats.kpis.yearLeaveCount),
-        unit: 'ครั้ง',
+        unit: "ครั้ง",
         icon: DateRangeIcon,
         color: TYPE_COLORS.personal,
       },
@@ -151,9 +178,12 @@ export default function Dashboard({ mode }) {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { position: 'bottom', labels: legendLabels },
+        legend: { position: "bottom", labels: legendLabels },
         tooltip: {
-          callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${formatCount(ctx.parsed.y)} ครั้ง` },
+          callbacks: {
+            label: (ctx) =>
+              ` ${ctx.dataset.label}: ${formatCount(ctx.parsed.y)} ครั้ง`,
+          },
         },
       },
       scales: {
@@ -195,11 +225,16 @@ export default function Dashboard({ mode }) {
     () => ({
       responsive: true,
       maintainAspectRatio: false,
-      cutout: '68%',
+      cutout: "68%",
       plugins: {
-        legend: { position: 'bottom', labels: { ...legendLabels, padding: 14 } },
+        legend: {
+          position: "bottom",
+          labels: { ...legendLabels, padding: 14 },
+        },
         tooltip: {
-          callbacks: { label: (ctx) => ` ${ctx.label}: ${formatCount(ctx.parsed)} ครั้ง` },
+          callbacks: {
+            label: (ctx) => ` ${ctx.label}: ${formatCount(ctx.parsed)} ครั้ง`,
+          },
         },
       },
     }),
@@ -222,13 +257,16 @@ export default function Dashboard({ mode }) {
 
   const personOptions = useMemo(
     () => ({
-      indexAxis: 'y',
+      indexAxis: "y",
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { position: 'bottom', labels: legendLabels },
+        legend: { position: "bottom", labels: legendLabels },
         tooltip: {
-          callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${formatCount(ctx.parsed.x)} ครั้ง` },
+          callbacks: {
+            label: (ctx) =>
+              ` ${ctx.dataset.label}: ${formatCount(ctx.parsed.x)} ครั้ง`,
+          },
         },
       },
       scales: {
@@ -256,7 +294,7 @@ export default function Dashboard({ mode }) {
       labels: MONTHS,
       datasets: [
         {
-          label: 'WFH',
+          label: "WFH",
           data: stats.wfh.monthly,
           backgroundColor: WFH_COLOR,
           borderRadius: 6,
@@ -273,7 +311,9 @@ export default function Dashboard({ mode }) {
       plugins: {
         legend: { display: false },
         tooltip: {
-          callbacks: { label: (ctx) => ` WFH: ${formatCount(ctx.parsed.y)} ครั้ง` },
+          callbacks: {
+            label: (ctx) => ` WFH: ${formatCount(ctx.parsed.y)} ครั้ง`,
+          },
         },
       },
       scales: {
@@ -298,24 +338,45 @@ export default function Dashboard({ mode }) {
       <Stack spacing={1.5} sx={{ mb: 4 }}>
         <Typography
           variant="overline"
-          sx={{ color: 'primary.main', fontWeight: 800, letterSpacing: '0.16em' }}
+          sx={{
+            color: "primary.main",
+            fontWeight: 800,
+            letterSpacing: "0.16em",
+          }}
         >
           LEAVE ANALYTICS
         </Typography>
         <Typography variant="h3" component="h1">
           ภาพรวมการลา
         </Typography>
-        <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 680 }}>
-          สรุปสถิติการลางานของทีม (ไม่รวม WFH)
-          {stats ? ` ปี ${stats.year}` : ''} จากข้อมูล Teamup ล่าสุด
+        <Typography
+          variant="body1"
+          color="text.secondary"
+          sx={{ maxWidth: 680 }}
+        >
+          สรุปสถิติการลาและ WFH งานของทีม
+          {stats ? `ในปี ${stats.year}` : ""} จากข้อมูล{" "}
+          <a
+            href="https://teamup.com/ks6e1g389wa83u5u9i"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Teamup
+          </a>{" "}
+          ล่าสุด
         </Typography>
       </Stack>
 
       {loading ? (
-        <Paper variant="outlined" sx={{ py: 10, display: 'grid', placeItems: 'center' }}>
+        <Paper
+          variant="outlined"
+          sx={{ py: 10, display: "grid", placeItems: "center" }}
+        >
           <Stack spacing={2} alignItems="center">
             <CircularProgress size={32} />
-            <Typography color="text.secondary">กำลังโหลดข้อมูลการลา...</Typography>
+            <Typography color="text.secondary">
+              กำลังโหลดข้อมูลการลา...
+            </Typography>
           </Stack>
         </Paper>
       ) : error ? (
@@ -338,95 +399,141 @@ export default function Dashboard({ mode }) {
         <Stack spacing={2.5}>
           {stats.totalCount > 0 ? (
             <>
-          <Box
-            sx={{
-              display: 'grid',
-              gap: 2,
-              gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
-            }}
-          >
-            {kpis.map((kpi) => {
-              const Icon = kpi.icon;
-              return (
-                <Paper key={kpi.label} variant="outlined" sx={{ p: 2.5, minWidth: 0 }}>
-                  <Stack direction="row" spacing={1.5} alignItems="center">
-                    <Box
-                      sx={{
-                        width: 42,
-                        height: 42,
-                        flexShrink: 0,
-                        borderRadius: 2,
-                        display: 'grid',
-                        placeItems: 'center',
-                        color: kpi.color,
-                        bgcolor: `${kpi.color}1f`,
-                      }}
+              <Stack
+                direction="row"
+                spacing={1.5}
+                alignItems="center"
+                sx={{ mb: 2 }}
+              >
+                <Box
+                  sx={{
+                    width: 36,
+                    height: 36,
+                    flexShrink: 0,
+                    borderRadius: 2,
+                    display: "grid",
+                    placeItems: "center",
+                    color: WFH_COLOR,
+                    bgcolor: `${WFH_COLOR}1f`,
+                  }}
+                >
+                  <LogoutIcon fontSize="small" />
+                </Box>
+                <Box>
+                  <Typography variant="h5" sx={{ fontWeight: 700 }}>
+                    การลาประเภทต่างๆ
+                  </Typography>
+                </Box>
+              </Stack>
+              <Box
+                sx={{
+                  display: "grid",
+                  gap: 2,
+                  gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+                }}
+              >
+                {kpis.map((kpi) => {
+                  const Icon = kpi.icon;
+                  return (
+                    <Paper
+                      key={kpi.label}
+                      variant="outlined"
+                      sx={{ p: 2.5, minWidth: 0 }}
                     >
-                      <Icon fontSize="small" />
-                    </Box>
-                    <Box sx={{ minWidth: 0 }}>
-                      <Typography variant="caption" color="text.secondary">
-                        {kpi.label}
-                      </Typography>
-                      <Typography variant="h5" sx={{ lineHeight: 1.2 }}>
-                        {kpi.value}{' '}
-                        <Typography component="span" variant="caption" color="text.secondary">
-                          {kpi.unit}
-                        </Typography>
-                      </Typography>
-                    </Box>
-                  </Stack>
+                      <Stack direction="row" spacing={1.5} alignItems="center">
+                        <Box
+                          sx={{
+                            width: 42,
+                            height: 42,
+                            flexShrink: 0,
+                            borderRadius: 2,
+                            display: "grid",
+                            placeItems: "center",
+                            color: kpi.color,
+                            bgcolor: `${kpi.color}1f`,
+                          }}
+                        >
+                          <Icon fontSize="small" />
+                        </Box>
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography variant="caption" color="text.secondary">
+                            {kpi.label}
+                          </Typography>
+                          <Typography variant="h5" sx={{ lineHeight: 1.2 }}>
+                            {kpi.value}{" "}
+                            <Typography
+                              component="span"
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              {kpi.unit}
+                            </Typography>
+                          </Typography>
+                        </Box>
+                      </Stack>
+                    </Paper>
+                  );
+                })}
+              </Box>
+
+              <Box
+                sx={{
+                  display: "grid",
+                  gap: 2.5,
+                  gridTemplateColumns: { xs: "1fr", lg: "2fr 1fr" },
+                }}
+              >
+                <Paper
+                  variant="outlined"
+                  sx={{ p: { xs: 2, md: 3 }, minWidth: 0 }}
+                >
+                  <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                    สถิติในการลาแต่ละเดือน (ครั้ง)
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    หน่วย: จำนวนครั้ง (1 รายการ = 1 ครั้ง) · แยกตามประเภทการลา
+                    (ไม่รวม WFH)
+                  </Typography>
+                  <Box sx={{ position: "relative", height: 340, mt: 2 }}>
+                    <Bar data={barData} options={barOptions} />
+                  </Box>
                 </Paper>
-              );
-            })}
-          </Box>
 
-          <Box
-            sx={{
-              display: 'grid',
-              gap: 2.5,
-              gridTemplateColumns: { xs: '1fr', lg: '2fr 1fr' },
-            }}
-          >
-            <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, minWidth: 0 }}>
-              <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                สถิติในการลาแต่ละเดือน (ครั้ง)
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                หน่วย: จำนวนครั้ง (1 รายการ = 1 ครั้ง) · แยกตามประเภทการลา (ไม่รวม WFH)
-              </Typography>
-              <Box sx={{ position: 'relative', height: 340, mt: 2 }}>
-                <Bar data={barData} options={barOptions} />
+                <Paper
+                  variant="outlined"
+                  sx={{ p: { xs: 2, md: 3 }, minWidth: 0 }}
+                >
+                  <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                    สัดส่วนประเภทการลา
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    รวมทั้งปี {formatCount(stats.totalCount)} ครั้ง
+                  </Typography>
+                  <Box sx={{ position: "relative", height: 340, mt: 2 }}>
+                    <Doughnut data={doughnutData} options={doughnutOptions} />
+                  </Box>
+                </Paper>
               </Box>
-            </Paper>
-
-            <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, minWidth: 0 }}>
-              <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                สัดส่วนประเภทการลา
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                รวมทั้งปี {formatCount(stats.totalCount)} ครั้ง
-              </Typography>
-              <Box sx={{ position: 'relative', height: 340, mt: 2 }}>
-                <Doughnut data={doughnutData} options={doughnutOptions} />
-              </Box>
-            </Paper>
-          </Box>
             </>
           ) : (
             <Alert severity="info">ยังไม่มีข้อมูลการลาในระบบ</Alert>
           )}
 
           <Box sx={{ pt: 1 }}>
-            <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2 }}>
+            <Stack
+              direction="row"
+              spacing={1.5}
+              alignItems="center"
+              sx={{ mb: 2 }}
+            >
               <Box
                 sx={{
                   width: 36,
                   height: 36,
                   flexShrink: 0,
                   borderRadius: 2,
-                  display: 'grid',
-                  placeItems: 'center',
+                  display: "grid",
+                  placeItems: "center",
                   color: WFH_COLOR,
                   bgcolor: `${WFH_COLOR}1f`,
                 }}
@@ -444,16 +551,20 @@ export default function Dashboard({ mode }) {
               <Stack spacing={2}>
                 <Box
                   sx={{
-                    display: 'grid',
+                    display: "grid",
                     gap: 2,
-                    gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+                    gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
                   }}
                 >
                   {[
-                    { label: 'WFH เดือนนี้', value: stats.wfh.monthCount },
-                    { label: 'WFH ปีนี้', value: stats.wfh.yearCount },
+                    { label: "WFH เดือนนี้", value: stats.wfh.monthCount },
+                    { label: "WFH ปีนี้", value: stats.wfh.yearCount },
                   ].map((item) => (
-                    <Paper key={item.label} variant="outlined" sx={{ p: 2.5, minWidth: 0 }}>
+                    <Paper
+                      key={item.label}
+                      variant="outlined"
+                      sx={{ p: 2.5, minWidth: 0 }}
+                    >
                       <Stack direction="row" spacing={1.5} alignItems="center">
                         <Box
                           sx={{
@@ -461,8 +572,8 @@ export default function Dashboard({ mode }) {
                             height: 42,
                             flexShrink: 0,
                             borderRadius: 2,
-                            display: 'grid',
-                            placeItems: 'center',
+                            display: "grid",
+                            placeItems: "center",
                             color: WFH_COLOR,
                             bgcolor: `${WFH_COLOR}1f`,
                           }}
@@ -474,8 +585,12 @@ export default function Dashboard({ mode }) {
                             {item.label}
                           </Typography>
                           <Typography variant="h5" sx={{ lineHeight: 1.2 }}>
-                            {formatCount(item.value)}{' '}
-                            <Typography component="span" variant="caption" color="text.secondary">
+                            {formatCount(item.value)}{" "}
+                            <Typography
+                              component="span"
+                              variant="caption"
+                              color="text.secondary"
+                            >
                               ครั้ง
                             </Typography>
                           </Typography>
@@ -485,14 +600,17 @@ export default function Dashboard({ mode }) {
                   ))}
                 </Box>
 
-                <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, minWidth: 0 }}>
+                <Paper
+                  variant="outlined"
+                  sx={{ p: { xs: 2, md: 3 }, minWidth: 0 }}
+                >
                   <Typography variant="h6" sx={{ fontWeight: 700 }}>
                     WFH รายเดือน
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
                     หน่วย: จำนวนครั้ง (1 รายการ = 1 ครั้ง)
                   </Typography>
-                  <Box sx={{ position: 'relative', height: 300, mt: 2 }}>
+                  <Box sx={{ position: "relative", height: 300, mt: 2 }}>
                     <Bar data={wfhBarData} options={wfhBarOptions} />
                   </Box>
                 </Paper>
@@ -526,9 +644,17 @@ export default function Dashboard({ mode }) {
           <Typography
             variant="caption"
             color="text.secondary"
-            sx={{ display: 'block', textAlign: 'center', pt: 0.5 }}
+            sx={{ display: "block", textAlign: "center", pt: 0.5 }}
           >
-            Designed to CRD · ข้อมูลจาก Teamup ปี {stats.year} · อ้างอิงเวลา Asia/Bangkok
+            Designed to CRD · ข้อมูลจาก{" "}
+            <a
+              href="https://teamup.com/ks6e1g389wa83u5u9i"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Teamup
+            </a>{" "}
+            ปี {stats.year} · อ้างอิงเวลา Asia/Bangkok
           </Typography>
         </Stack>
       ) : (

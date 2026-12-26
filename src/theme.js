@@ -4,6 +4,8 @@ const RED = '#d71920';
 
 export function buildTheme(mode) {
   const dark = mode === 'dark';
+  const linkColor = dark ? '#ff8a8f' : RED;
+  const linkHover = dark ? '#ffb3b7' : '#a31319';
 
   return createTheme({
     palette: {
@@ -32,6 +34,35 @@ export function buildTheme(mode) {
         defaultProps: { disableElevation: true },
         styleOverrides: {
           root: { borderRadius: 999, paddingInline: 22, minHeight: 44 },
+        },
+      },
+      MuiCssBaseline: {
+        styleOverrides: {
+          'a:not([class])': {
+            color: linkColor,
+            textDecorationColor: linkColor,
+            textUnderlineOffset: '3px',
+            transition: 'color 120ms ease',
+            '&:hover': { color: linkHover },
+            '&:focus-visible': {
+              outline: `2px solid ${linkColor}`,
+              outlineOffset: '2px',
+              borderRadius: 4,
+            },
+          },
+          '.leaflet-container .leaflet-control-attribution': {
+            backgroundColor: dark
+              ? 'rgba(16, 22, 35, 0.82)'
+              : 'rgba(255, 255, 255, 0.82)',
+            color: dark ? '#9aa4b2' : '#5b6472',
+          },
+          '.leaflet-container .leaflet-control-attribution a': {
+            color: linkColor,
+            textDecoration: 'underline',
+            textDecorationColor: linkColor,
+            textUnderlineOffset: '2px',
+            '&:hover': { color: linkHover },
+          },
         },
       },
       MuiPaper: {
