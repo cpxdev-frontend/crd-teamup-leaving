@@ -2,11 +2,9 @@ import { useMemo, useState } from 'react';
 import {
   AppBar,
   Box,
-  Chip,
-  Container,
+  Button,
   CssBaseline,
   IconButton,
-  Stack,
   Toolbar,
   Tooltip,
   Typography,
@@ -14,11 +12,20 @@ import {
 import DarkModeIcon from '@mui/icons-material/DarkMode';
 import LightModeIcon from '@mui/icons-material/LightMode';
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
+import DashboardIcon from '@mui/icons-material/Dashboard';
+import EditCalendarIcon from '@mui/icons-material/EditCalendar';
 import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { ThemeProvider } from '@mui/material/styles';
-import LeaveForm from './components/LeaveForm';
-import { BANGKOK_LABEL } from './constants';
+import {
+  Link as RouterLink,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from 'react-router-dom';
+import Dashboard from './pages/Dashboard';
+import AddLeave from './pages/AddLeave';
 import { buildTheme } from './theme';
 
 function getInitialMode() {
@@ -29,9 +36,15 @@ function getInitialMode() {
     : 'light';
 }
 
+const NAV_ITEMS = [
+  { to: '/', label: 'ภาพรวม', icon: DashboardIcon },
+  { to: '/addleave', label: 'แจ้งลา', icon: EditCalendarIcon },
+];
+
 export default function App() {
   const [mode, setMode] = useState(getInitialMode);
   const theme = useMemo(() => buildTheme(mode), [mode]);
+  const { pathname } = useLocation();
 
   const toggleMode = () => {
     setMode((current) => {
@@ -70,26 +83,62 @@ export default function App() {
           >
             <Toolbar sx={{ gap: 1.5 }}>
               <Box
+                component={RouterLink}
+                to="/"
                 sx={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 2,
-                  display: 'grid',
-                  placeItems: 'center',
-                  bgcolor: 'primary.main',
-                  color: '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5,
+                  color: 'inherit',
+                  textDecoration: 'none',
+                  minWidth: 0,
                 }}
               >
-                <EventAvailableIcon fontSize="small" />
+                <Box
+                  sx={{
+                    width: 36,
+                    height: 36,
+                    flexShrink: 0,
+                    borderRadius: 2,
+                    display: 'grid',
+                    placeItems: 'center',
+                    bgcolor: 'primary.main',
+                    color: '#fff',
+                  }}
+                >
+                  <EventAvailableIcon fontSize="small" />
+                </Box>
+                <Box sx={{ display: { xs: 'none', sm: 'block' }, minWidth: 0 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 800, lineHeight: 1.2 }}>
+                    CRD · CHG Leave
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Central Retail Digital
+                  </Typography>
+                </Box>
               </Box>
-              <Box sx={{ flexGrow: 1 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 800, lineHeight: 1.2 }}>
-                  CRD · CHG Leave
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  Central Retail Digital
-                </Typography>
-              </Box>
+
+              <Box sx={{ flexGrow: 1 }} />
+
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = pathname === item.to;
+                return (
+                  <Button
+                    key={item.to}
+                    component={RouterLink}
+                    to={item.to}
+                    size="small"
+                    color={active ? 'primary' : 'inherit'}
+                    variant={active ? 'contained' : 'text'}
+                    startIcon={<Icon />}
+                    sx={{ minHeight: 36, px: { xs: 1.5, sm: 2 }, whiteSpace: 'nowrap' }}
+                  >
+                    {item.label}
+                  </Button>
+                );
+              })}
+
               <Tooltip title={mode === 'dark' ? 'โหมดสว่าง' : 'โหมดมืด'}>
                 <IconButton onClick={toggleMode} color="inherit" aria-label="สลับโหมด">
                   {mode === 'dark' ? <LightModeIcon /> : <DarkModeIcon />}
@@ -98,37 +147,11 @@ export default function App() {
             </Toolbar>
           </AppBar>
 
-          <Container maxWidth="md" sx={{ py: { xs: 5, md: 8 } }}>
-            <Stack spacing={1.5} sx={{ mb: 4 }}>
-              <Typography
-                variant="overline"
-                sx={{ color: 'primary.main', fontWeight: 800, letterSpacing: '0.16em' }}
-              >
-                ONE TEAM · ONE LEAVE REQUEST
-              </Typography>
-              <Typography variant="h3" component="h1">
-                CRD - CHG Leaving Form (To Teamup.com)
-              </Typography>
-              <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 680 }}>
-                ระบบช่วยอำนวนความสะดวกและลดความยุ่งยากในการระบุการลางาน / WFH ต่างๆ โดยระบบจะเพิ่มข้อมูลใน <a href='https://teamup.com/ks6e1g389wa83u5u9i' target='_blank'>Teamup</a> เหมือนกับช่องทางเดิม
-              </Typography>
-              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', pt: 1 }}>
-                <Chip label={BANGKOK_LABEL} size="small" />
-                <Chip label="ลาวันเดียว หรือหลายวัน พร้อมระบุเวลา" size="small" />
-                <Chip label="ปักหมุดสถานที่ได้" size="small" />
-              </Stack>
-            </Stack>
-
-            <LeaveForm />
-
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ display: 'block', textAlign: 'center', mt: 3 }}
-            >
-              Designed to CRD · ข้อมูลวันเวลาทั้งหมดอ้างอิง Asia/Bangkok
-            </Typography>
-          </Container>
+          <Routes>
+            <Route path="/" element={<Dashboard mode={mode} />} />
+            <Route path="/addleave" element={<AddLeave />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
         </Box>
       </LocalizationProvider>
     </ThemeProvider>
