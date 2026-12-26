@@ -73,6 +73,7 @@ export default function App() {
             color="transparent"
             elevation={0}
             sx={{
+              pt: 'env(safe-area-inset-top, 0px)',
               backdropFilter: 'blur(14px)',
               borderBottom: '1px solid',
               borderColor: 'divider',

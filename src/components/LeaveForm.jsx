@@ -19,6 +19,7 @@ import {
   Radio,
   RadioGroup,
   Select,
+  Snackbar,
   Stack,
   TextField,
   Typography,
@@ -413,6 +414,18 @@ export default function LeaveForm() {
   const summaryLocation = values.locationName.trim();
   const showWorkLocationWarning = selectedType?.key === 'wfh'
     && isWithinRadius(values.coordinates, WORK_LOCATION, WORK_LOCATION_RADIUS_M);
+  const notification = submitError
+    ? { severity: 'error', message: submitError }
+    : result
+      ? {
+          severity: 'success',
+          message: `ส่งคำขอลาเรียบร้อย${result.reference ? ` · เลขอ้างอิง ${result.reference}` : ''}`,
+        }
+      : null;
+  const closeNotification = () => {
+    setSubmitError('');
+    setResult(null);
+  };
 
   return (
     <>
@@ -693,14 +706,6 @@ export default function LeaveForm() {
             </Typography>
           )}
 
-          {submitError && <Alert severity="error">{submitError}</Alert>}
-          {result && (
-            <Alert severity="success">
-              ส่งคำขอลาเรียบร้อย
-              {result.reference && ` · เลขอ้างอิง ${result.reference}`}
-            </Alert>
-          )}
-
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
             <Button
               type="submit"
@@ -712,7 +717,7 @@ export default function LeaveForm() {
               }
               sx={{ flex: 1 }}
             >
-              {submitting ? 'กำลังส่ง…' : 'ส่งคำขอลา'}
+              {submitting ? 'กำลังส่ง…' : 'ตรวจสอบแบบฟอร์ม'}
             </Button>
             <Button
               type="button"
@@ -759,11 +764,6 @@ export default function LeaveForm() {
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2, gap: 1 }}>
-          {submitError && (
-            <Typography variant="body2" color="error" sx={{ flex: 1 }}>
-              {submitError}
-            </Typography>
-          )}
           <Button
             type="button"
             color="inherit"
@@ -781,10 +781,45 @@ export default function LeaveForm() {
               submitting ? <CircularProgress size={18} color="inherit" /> : <SendIcon />
             }
           >
-            {submitting ? 'กำลังส่ง…' : 'ยืนยันส่งคำขอ'}
+            {submitting ? 'กำลังส่ง…' : 'บันทึกข้อมูล'}
           </Button>
         </DialogActions>
       </Dialog>
+
+      <Snackbar
+        open={Boolean(notification)}
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+        autoHideDuration={notification?.severity === 'success' ? 5000 : null}
+        onClose={(event, reason) => {
+          if (reason === 'clickaway') return;
+          closeNotification();
+        }}
+        sx={{
+          top: {
+            xs: 'calc(env(safe-area-inset-top, 0px) + 12px)',
+            sm: 'calc(env(safe-area-inset-top, 0px) + 16px)',
+          },
+          left: { xs: 12, sm: '50%' },
+          right: { xs: 12, sm: 'auto' },
+          transform: { xs: 'none', sm: 'translateX(-50%)' },
+        }}
+      >
+        {notification && (
+          <Alert
+            severity={notification.severity}
+            onClose={closeNotification}
+            sx={{
+              width: { xs: '100%', sm: 'auto' },
+              maxWidth: 'min(560px, calc(100vw - 24px))',
+              alignItems: 'center',
+              borderRadius: 3,
+              boxShadow: 8,
+            }}
+          >
+            {notification.message}
+          </Alert>
+        )}
+      </Snackbar>
     </>
   );
 }
