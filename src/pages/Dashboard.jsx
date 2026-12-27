@@ -713,7 +713,7 @@ export default function Dashboard({ mode }) {
                   sx={{ p: { xs: 2, md: 3 }, minWidth: 0 }}
                 >
                   <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                    WFH รายเดือน
+                    สถิติการ WFH แยกตามช่วงเดือน
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
                     หน่วย: จำนวนครั้ง (1 รายการ = 1 ครั้ง)
