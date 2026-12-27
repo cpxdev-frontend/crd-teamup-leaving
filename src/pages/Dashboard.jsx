@@ -21,10 +21,12 @@ import {
   CategoryScale,
   Chart as ChartJS,
   Legend,
+  LineElement,
   LinearScale,
+  PointElement,
   Tooltip,
 } from "chart.js";
-import { Bar, Doughnut } from "react-chartjs-2";
+import { Bar, Doughnut, Line } from "react-chartjs-2";
 import { LEAVE_TYPES } from "../constants";
 import { buildLeaveStats } from "../utils/leaveStats";
 
@@ -32,6 +34,8 @@ ChartJS.register(
   CategoryScale,
   LinearScale,
   BarElement,
+  LineElement,
+  PointElement,
   ArcElement,
   Tooltip,
   Legend,
@@ -64,6 +68,12 @@ const TYPE_COLORS = {
 
 const WFH_COLOR = "#22c55e";
 
+const CHART_ANIMATION = {
+  duration: 900,
+  easing: "easeOutQuart",
+  delay: (context) => (context.datasetIndex ?? 0) * 120,
+};
+
 // สถิติการลานับเฉพาะการลา (ไม่รวม WFH) ส่วน WFH แสดงแยกในส่วนของตัวเอง
 const LEAVE_SERIES = LEAVE_TYPES.filter((type) => type.key !== "wfh").map(
   (type) => ({
@@ -76,6 +86,86 @@ const LEAVE_SERIES = LEAVE_TYPES.filter((type) => type.key !== "wfh").map(
 function formatCount(value) {
   const count = Math.round(Number(value) || 0);
   return count.toLocaleString("th-TH");
+}
+
+function SlotNumber({ value, delay = 0 }) {
+  const text = String(value ?? "");
+  return (
+    <Box
+      component="span"
+      role="img"
+      aria-label={text}
+      sx={{
+        display: "inline-flex",
+        alignItems: "baseline",
+        verticalAlign: "baseline",
+        fontVariantNumeric: "tabular-nums",
+        "@keyframes slotReel": {
+          from: { transform: "translateY(0)" },
+          to: { transform: "translateY(var(--slot-end))" },
+        },
+      }}
+    >
+      {Array.from(text).map((char, charIndex) => {
+        if (!/\d/.test(char)) {
+          return (
+            <Box
+              component="span"
+              key={`${charIndex}-${char}`}
+              aria-hidden="true"
+              sx={{ display: "inline-block" }}
+            >
+              {char}
+            </Box>
+          );
+        }
+
+        const strip = Array.from(
+          { length: 21 + Number(char) },
+          (_, index) => index % 10,
+        );
+        const endStep = strip.length - 1;
+
+        return (
+          <Box
+            key={`${charIndex}-${char}`}
+            component="span"
+            aria-hidden="true"
+            sx={{
+              display: "inline-block",
+              height: "1em",
+              lineHeight: 1,
+              overflow: "hidden",
+              verticalAlign: "baseline",
+            }}
+          >
+            <Box
+              component="span"
+              style={{ "--slot-end": `-${endStep}em` }}
+              sx={{
+                display: "block",
+                animation: `slotReel 1100ms cubic-bezier(0.22, 1, 0.36, 1) ${delay + charIndex * 90}ms both`,
+                "@media (prefers-reduced-motion: reduce)": {
+                  animation: "none",
+                  transform: "translateY(var(--slot-end))",
+                },
+              }}
+            >
+              {strip.map((digit, index) => (
+                <Box
+                  key={index}
+                  component="span"
+                  sx={{ display: "block", height: "1em", lineHeight: 1 }}
+                >
+                  {digit}
+                </Box>
+              ))}
+            </Box>
+          </Box>
+        );
+      })}
+    </Box>
+  );
 }
 
 export default function Dashboard({ mode }) {
@@ -159,24 +249,33 @@ export default function Dashboard({ mode }) {
     [textColor],
   );
 
-  const barData = useMemo(() => {
+  const lineData = useMemo(() => {
     if (!stats) return null;
     return {
       labels: MONTHS,
       datasets: LEAVE_SERIES.map((series) => ({
         label: series.label,
         data: stats.monthly[series.key] ?? [],
+        borderColor: series.color,
         backgroundColor: series.color,
-        borderRadius: 6,
-        maxBarThickness: 28,
+        pointBackgroundColor: series.color,
+        pointBorderColor: paperColor,
+        pointBorderWidth: 1.5,
+        pointRadius: 3,
+        pointHoverRadius: 5,
+        borderWidth: 2.5,
+        tension: 0.35,
+        fill: false,
       })),
     };
-  }, [stats]);
+  }, [stats, paperColor]);
 
-  const barOptions = useMemo(
+  const lineOptions = useMemo(
     () => ({
       responsive: true,
       maintainAspectRatio: false,
+      animation: CHART_ANIMATION,
+      interaction: { mode: "index", intersect: false },
       plugins: {
         legend: { position: "bottom", labels: legendLabels },
         tooltip: {
@@ -188,13 +287,11 @@ export default function Dashboard({ mode }) {
       },
       scales: {
         x: {
-          stacked: true,
           grid: { display: false },
           border: { display: false },
           ticks: { color: textColor },
         },
         y: {
-          stacked: true,
           beginAtZero: true,
           grid: { color: gridColor },
           border: { display: false },
@@ -225,6 +322,12 @@ export default function Dashboard({ mode }) {
     () => ({
       responsive: true,
       maintainAspectRatio: false,
+      animation: {
+        duration: 1100,
+        easing: "easeOutQuart",
+        animateRotate: true,
+        animateScale: true,
+      },
       cutout: "68%",
       plugins: {
         legend: {
@@ -260,6 +363,7 @@ export default function Dashboard({ mode }) {
       indexAxis: "y",
       responsive: true,
       maintainAspectRatio: false,
+      animation: CHART_ANIMATION,
       plugins: {
         legend: { position: "bottom", labels: legendLabels },
         tooltip: {
@@ -308,6 +412,7 @@ export default function Dashboard({ mode }) {
     () => ({
       responsive: true,
       maintainAspectRatio: false,
+      animation: CHART_ANIMATION,
       plugins: {
         legend: { display: false },
         tooltip: {
@@ -432,7 +537,7 @@ export default function Dashboard({ mode }) {
                   gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
                 }}
               >
-                {kpis.map((kpi) => {
+                {kpis.map((kpi, index) => {
                   const Icon = kpi.icon;
                   return (
                     <Paper
@@ -460,7 +565,7 @@ export default function Dashboard({ mode }) {
                             {kpi.label}
                           </Typography>
                           <Typography variant="h5" sx={{ lineHeight: 1.2 }}>
-                            {kpi.value}{" "}
+                            <SlotNumber value={kpi.value} delay={index * 120} />{" "}
                             <Typography
                               component="span"
                               variant="caption"
@@ -495,7 +600,7 @@ export default function Dashboard({ mode }) {
                     (ไม่รวม WFH)
                   </Typography>
                   <Box sx={{ position: "relative", height: 340, mt: 2 }}>
-                    <Bar data={barData} options={barOptions} />
+                    <Line data={lineData} options={lineOptions} />
                   </Box>
                 </Paper>
 
@@ -559,7 +664,7 @@ export default function Dashboard({ mode }) {
                   {[
                     { label: "WFH เดือนนี้", value: stats.wfh.monthCount },
                     { label: "WFH ปีนี้", value: stats.wfh.yearCount },
-                  ].map((item) => (
+                  ].map((item, index) => (
                     <Paper
                       key={item.label}
                       variant="outlined"
@@ -585,7 +690,10 @@ export default function Dashboard({ mode }) {
                             {item.label}
                           </Typography>
                           <Typography variant="h5" sx={{ lineHeight: 1.2 }}>
-                            {formatCount(item.value)}{" "}
+                            <SlotNumber
+                              value={formatCount(item.value)}
+                              delay={index * 120}
+                            />{" "}
                             <Typography
                               component="span"
                               variant="caption"

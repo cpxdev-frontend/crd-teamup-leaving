@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState } from "react";
 import {
   Alert,
   Box,
@@ -23,71 +23,74 @@ import {
   Stack,
   TextField,
   Typography,
-} from '@mui/material';
-import SendIcon from '@mui/icons-material/Send';
-import RestartAltIcon from '@mui/icons-material/RestartAlt';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { TimePicker } from '@mui/x-date-pickers/TimePicker';
-import { Turnstile } from '@marsidev/react-turnstile';
-import LocationSearchField from './LocationSearchField';
-import UserSearchField from './UserSearchField';
-import MapPicker from './MapPicker';
+} from "@mui/material";
+import SendIcon from "@mui/icons-material/Send";
+import RestartAltIcon from "@mui/icons-material/RestartAlt";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { TimePicker } from "@mui/x-date-pickers/TimePicker";
+import { Turnstile } from "@marsidev/react-turnstile";
+import LocationSearchField from "./LocationSearchField";
+import UserSearchField from "./UserSearchField";
+import MapPicker from "./MapPicker";
 import {
   LEAVE_TYPES,
   USERS,
   WORK_LOCATION,
   WORK_LOCATION_RADIUS_M,
   WORK_LOCATION_WARNING,
-} from '../constants';
-import { combineBkk, formatThaiDate, nowBkk } from '../utils/datetime';
-import { isWithinRadius } from '../utils/geo';
-import { reverseGeocode } from '../utils/photon';
+} from "../constants";
+import { combineBkk, formatThaiDate, nowBkk } from "../utils/datetime";
+import { isWithinRadius } from "../utils/geo";
+import { reverseGeocode } from "../utils/photon";
 
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
-const API_URL = import.meta.env.VITE_LEAVE_API_URL || 'https://cpxdevweb.azurewebsites.net/crd/create';
-const MEDICAL_CERTIFICATE_MESSAGE = 'จำเป็นต้องขอใบรับรองแพทย์ก่อนกลับเข้าทำงาน';
+const API_URL =
+  import.meta.env.VITE_LEAVE_API_URL ||
+  "https://cpxdevweb.azurewebsites.net/crd/create";
+const MEDICAL_CERTIFICATE_MESSAGE =
+  "จำเป็นต้องขอใบรับรองแพทย์ก่อนกลับเข้าทำงาน";
 const LEAVE_BALANCE_WARNINGS = {
   sick: {
     minDays: 15,
-    message: 'กรุณาตรวจสอบสิทธิ์ลาป่วยคงเหลือที่ CNEXT+',
+    message: "กรุณาตรวจสอบสิทธิ์ลาป่วยคงเหลือที่ CNEXT+",
   },
   vacation: {
     minDays: 5,
-    message: 'กรุณาตรวจสอบสิทธิ์ลาพักร้อนคงเหลือที่ CNEXT+',
+    message: "กรุณาตรวจสอบสิทธิ์ลาพักร้อนคงเหลือที่ CNEXT+",
   },
   personal: {
     minDays: 2,
-    message: 'กรุณาตรวจสอบสิทธิ์ลาพักร้อนคงเหลือที่ CNEXT+',
+    message: "กรุณาตรวจสอบสิทธิ์ลาพักร้อนคงเหลือที่ CNEXT+",
   },
 };
 
 const initialValues = () => ({
-  user: '',
-  typeId: '',
+  user: "",
+  typeId: "",
   date: nowBkk(),
   endDate: null,
-  dayType: 'single',
+  dayType: "single",
   hasTime: false,
   startTime: nowBkk().hour(9).minute(0).second(0),
   endTime: nowBkk().hour(18).minute(0).second(0),
-  reason: '',
-  locationName: '',
+  reason: "",
+  locationName: "",
   coordinates: null,
 });
 
 function SectionTitle({ index, title, subtitle, required = false }) {
   return (
-    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
+    <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
       <Box
         sx={{
           width: 28,
           height: 28,
-          flex: '0 0 auto',
-          borderRadius: '50%',
-          bgcolor: 'primary.main',
-          color: '#fff',
-          display: 'grid',
-          placeItems: 'center',
+          flex: "0 0 auto",
+          borderRadius: "50%",
+          bgcolor: "primary.main",
+          color: "#fff",
+          display: "grid",
+          placeItems: "center",
           fontSize: 13,
           fontWeight: 800,
         }}
@@ -99,7 +102,8 @@ function SectionTitle({ index, title, subtitle, required = false }) {
           {title}
           {required && (
             <Typography component="span" color="error.main">
-              {' '}*
+              {" "}
+              *
             </Typography>
           )}
         </Typography>
@@ -114,7 +118,7 @@ function SectionTitle({ index, title, subtitle, required = false }) {
 }
 
 function toDateString(value) {
-  return value?.isValid() ? value.format('YYYY-MM-DD') : '';
+  return value?.isValid() ? value.format("YYYY-MM-DD") : "";
 }
 
 function isWeekend(value) {
@@ -124,43 +128,43 @@ function isWeekend(value) {
 
 function countWorkingDays(start, end) {
   let count = 0;
-  let current = start.startOf('day');
-  const last = end.startOf('day');
-  while (!current.isAfter(last, 'day')) {
+  let current = start.startOf("day");
+  const last = end.startOf("day");
+  while (!current.isAfter(last, "day")) {
     if (!isWeekend(current)) count += 1;
-    current = current.add(1, 'day');
+    current = current.add(1, "day");
   }
   return count;
 }
 
 function toTimeString(value) {
-  return value?.isValid() ? value.format('HH:mm') : '';
+  return value?.isValid() ? value.format("HH:mm") : "";
 }
 
 function toDateTimeString(date, time) {
   const value = combineBkk(toDateString(date), toTimeString(time));
-  return value.isValid() ? value.format('YYYY-MM-DDTHH:mm:ssZ') : null;
+  return value.isValid() ? value.format("YYYY-MM-DDTHH:mm:ssZ") : null;
 }
 
 function toLocation(type, locationName, coordinates) {
-  if (type?.key !== 'wfh') return null;
+  if (type?.key !== "wfh") return null;
 
   const name = locationName.trim();
   const mapUrl = coordinates
     ? `https://www.google.com/maps?q=${coordinates.lat},${coordinates.lng}`
     : name
       ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`
-      : '';
+      : "";
 
-  return [name, mapUrl].filter(Boolean).join(' ') || null;
+  return [name, mapUrl].filter(Boolean).join(" ") || null;
 }
 
 function SummaryRow({ label, value }) {
   return (
     <Box
       sx={{
-        display: 'grid',
-        gridTemplateColumns: { xs: '1fr', sm: '132px 1fr' },
+        display: "grid",
+        gridTemplateColumns: { xs: "1fr", sm: "132px 1fr" },
         gap: { xs: 0.25, sm: 2 },
       }}
     >
@@ -169,9 +173,9 @@ function SummaryRow({ label, value }) {
       </Typography>
       <Typography
         variant="body1"
-        sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
+        sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
       >
-        {value || '-'}
+        {value || "-"}
       </Typography>
     </Box>
   );
@@ -179,12 +183,12 @@ function SummaryRow({ label, value }) {
 
 export default function LeaveForm() {
   const [values, setValues] = useState(initialValues);
-  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState("");
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [datePicked, setDatePicked] = useState(false);
   const [result, setResult] = useState(null);
-  const [submitError, setSubmitError] = useState('');
+  const [submitError, setSubmitError] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const turnstileRef = useRef(null);
   const reverseAbortRef = useRef(null);
@@ -194,7 +198,7 @@ export default function LeaveForm() {
   const setField = (field, fieldValue) => {
     setValues((current) => ({ ...current, [field]: fieldValue }));
     setErrors((current) => ({ ...current, [field]: undefined }));
-    setSubmitError('');
+    setSubmitError("");
     setResult(null);
   };
 
@@ -206,13 +210,13 @@ export default function LeaveForm() {
       coordinates: coordinates ?? null,
     }));
     setErrors((current) => ({ ...current, location: undefined }));
-    setSubmitError('');
+    setSubmitError("");
     setResult(null);
   };
 
   const handleMapChange = async (coordinates) => {
     reverseAbortRef.current?.abort();
-    setField('coordinates', coordinates);
+    setField("coordinates", coordinates);
     setErrors((current) => ({ ...current, location: undefined }));
     if (!coordinates) return;
 
@@ -226,7 +230,7 @@ export default function LeaveForm() {
         setValues((current) => ({ ...current, locationName: name }));
       }
     } catch (error) {
-      if (error.name === 'AbortError') return;
+      if (error.name === "AbortError") return;
     }
   };
 
@@ -234,99 +238,108 @@ export default function LeaveForm() {
     setValues((current) => ({
       ...current,
       dayType,
-      endDate: dayType === 'multi' ? null : current.endDate,
+      endDate: dayType === "multi" ? null : current.endDate,
     }));
     setErrors((current) => ({ ...current, endDate: undefined }));
-    setSubmitError('');
+    setSubmitError("");
     setResult(null);
   };
 
   const handleStartDateChange = (value) => {
     setValues((current) => {
-      const endStillValid = current.endDate?.isValid()
-        && value?.isValid()
-        && current.endDate.isAfter(value, 'day');
+      const endStillValid =
+        current.endDate?.isValid() &&
+        value?.isValid() &&
+        current.endDate.isAfter(value, "day");
       return {
         ...current,
         date: value,
         endDate: endStillValid ? current.endDate : null,
       };
     });
-    setErrors((current) => ({ ...current, date: undefined, endDate: undefined }));
-    setSubmitError('');
+    setErrors((current) => ({
+      ...current,
+      date: undefined,
+      endDate: undefined,
+    }));
+    setSubmitError("");
     setResult(null);
   };
 
   const validate = () => {
     const next = {};
 
-    if (!values.user) next.user = 'กรุณาเลือกชื่อผู้ลา';
-    if (!values.typeId) next.typeId = 'กรุณาเลือกประเภทการลา';
-    if (!values.date?.isValid()) next.date = 'กรุณาเลือกวันที่ลา';
+    if (!values.user) next.user = "กรุณาเลือกชื่อผู้ลา";
+    if (!values.typeId) next.typeId = "กรุณาเลือกประเภทการลา";
+    if (!values.date?.isValid()) next.date = "กรุณาเลือกวันที่ลา";
 
-    const isMultiDay = values.dayType === 'multi';
+    const isMultiDay = values.dayType === "multi";
 
     if (values.date?.isValid() && isWeekend(values.date)) {
       next.date = isMultiDay
-        ? 'วันที่เริ่มลาห้ามเป็นวันเสาร์–อาทิตย์'
-        : 'วันที่ลาห้ามเป็นวันเสาร์–อาทิตย์';
+        ? "วันที่เริ่มลาห้ามเป็นวันเสาร์–อาทิตย์"
+        : "วันที่ลาห้ามเป็นวันเสาร์–อาทิตย์";
     }
 
     if (isMultiDay) {
       if (!values.endDate?.isValid()) {
-        next.endDate = 'กรุณาเลือกวันสิ้นสุด';
+        next.endDate = "กรุณาเลือกวันสิ้นสุด";
       }
       if (values.endDate?.isValid() && isWeekend(values.endDate)) {
-        next.endDate = 'วันที่สิ้นสุดห้ามเป็นวันเสาร์–อาทิตย์';
+        next.endDate = "วันที่สิ้นสุดห้ามเป็นวันเสาร์–อาทิตย์";
       }
       if (
-        values.date?.isValid()
-        && values.endDate?.isValid()
-        && !values.endDate.isAfter(values.date, 'day')
+        values.date?.isValid() &&
+        values.endDate?.isValid() &&
+        !values.endDate.isAfter(values.date, "day")
       ) {
-        next.endDate = 'ระบุวันที่สิ้นสุดให้ถูกต้อง';
+        next.endDate = "ระบุวันที่สิ้นสุดให้ถูกต้อง";
       }
     }
 
     if (values.hasTime) {
       if (!values.startTime?.isValid()) {
-        next.startTime = 'กรุณาระบุเวลาเริ่ม';
+        next.startTime = "กรุณาระบุเวลาเริ่ม";
       }
       if (!values.endTime?.isValid()) {
-        next.endTime = 'กรุณาระบุเวลาสิ้นสุด';
+        next.endTime = "กรุณาระบุเวลาสิ้นสุด";
       }
       if (
-        values.date?.isValid()
-        && (!isMultiDay || values.endDate?.isValid())
-        && values.startTime?.isValid()
-        && values.endTime?.isValid()
+        values.date?.isValid() &&
+        (!isMultiDay || values.endDate?.isValid()) &&
+        values.startTime?.isValid() &&
+        values.endTime?.isValid()
       ) {
-        const start = combineBkk(toDateString(values.date), toTimeString(values.startTime));
+        const start = combineBkk(
+          toDateString(values.date),
+          toTimeString(values.startTime),
+        );
         const end = combineBkk(
           toDateString(isMultiDay ? values.endDate : values.date),
           toTimeString(values.endTime),
         );
         if (end.isBefore(start)) {
           next.endTime = isMultiDay
-            ? 'วันเวลาสิ้นสุดต้องไม่ก่อนวันเวลาเริ่ม'
-            : 'เวลาสิ้นสุดต้องไม่ก่อนเวลาเริ่ม';
+            ? "วันเวลาสิ้นสุดต้องไม่ก่อนวันเวลาเริ่ม"
+            : "เวลาสิ้นสุดต้องไม่ก่อนเวลาเริ่ม";
         }
       }
     }
 
     if (selectedType?.requireReason && !values.reason.trim()) {
-      next.reason = 'ลากิจต้องระบุรายละเอียด';
+      next.reason = `${selectedType.label}ต้องระบุรายละเอียด`;
     }
 
     if (
-      selectedType?.requireLocation
-      && !values.locationName.trim()
-      && !values.coordinates
+      selectedType?.requireLocation &&
+      !values.locationName.trim() &&
+      !values.coordinates
     ) {
-      next.location = 'WFH / ทำงานนอกสถานที่ ต้องกรอกชื่อสถานที่หรือปักหมุดบนแผนที่';
+      next.location =
+        "WFH / ทำงานนอกสถานที่ ต้องกรอกชื่อสถานที่หรือปักหมุดบนแผนที่";
     }
 
-    if (!turnstileToken) next.turnstile = 'กรุณายืนยันว่าไม่ใช่บอท';
+    if (!turnstileToken) next.turnstile = "กรุณายืนยันว่าไม่ใช่บอท";
 
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -341,11 +354,11 @@ export default function LeaveForm() {
 
   const handleConfirmSubmit = async () => {
     setSubmitting(true);
-    setSubmitError('');
+    setSubmitError("");
     setResult(null);
     setConfirmOpen(false);
 
-    const isMultiDay = values.dayType === 'multi';
+    const isMultiDay = values.dayType === "multi";
     const allDay = !values.hasTime;
     const note = values.reason.trim();
     const payload = {
@@ -357,73 +370,85 @@ export default function LeaveForm() {
         : toDateTimeString(values.date, values.startTime),
       endDate: allDay
         ? toDateString(isMultiDay ? values.endDate : values.date)
-        : toDateTimeString(isMultiDay ? values.endDate : values.date, values.endTime),
-      location: toLocation(selectedType, values.locationName, values.coordinates),
+        : toDateTimeString(
+            isMultiDay ? values.endDate : values.date,
+            values.endTime,
+          ),
+      location: toLocation(
+        selectedType,
+        values.locationName,
+        values.coordinates,
+      ),
       note: note || null,
       token: turnstileToken,
     };
 
     try {
       const response = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         if (data.errors) setErrors(data.errors);
-        throw new Error(data.message || 'ส่งข้อมูลไม่สำเร็จ');
+        throw new Error(data.message || "ส่งข้อมูลไม่สำเร็จ");
       }
 
       setValues(initialValues());
       setErrors({});
       setResult(data);
     } catch (error) {
-      setSubmitError(error.message || 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+      setSubmitError(error.message || "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้");
     } finally {
       setSubmitting(false);
       turnstileRef.current?.reset();
-      setTurnstileToken('');
+      setTurnstileToken("");
     }
   };
 
   const handleReset = () => {
     setValues(initialValues());
     setErrors({});
-    setTurnstileToken('');
+    setTurnstileToken("");
     setResult(null);
-    setSubmitError('');
+    setSubmitError("");
     setConfirmOpen(false);
     turnstileRef.current?.reset();
   };
 
-  const isMultiDay = values.dayType === 'multi';
-  const leaveDays = isMultiDay && values.date?.isValid() && values.endDate?.isValid()
-    ? countWorkingDays(values.date, values.endDate)
-    : 1;
-  const showMedicalCertificateWarning = selectedType?.key === 'sick' && leaveDays >= 3;
+  const isMultiDay = values.dayType === "multi";
+  const leaveDays =
+    isMultiDay && values.date?.isValid() && values.endDate?.isValid()
+      ? countWorkingDays(values.date, values.endDate)
+      : 1;
+  const showMedicalCertificateWarning =
+    selectedType?.key === "sick" && leaveDays >= 3;
   const leaveBalanceWarning = LEAVE_BALANCE_WARNINGS[selectedType?.key];
-  const showLeaveBalanceWarning = leaveBalanceWarning && leaveDays >= leaveBalanceWarning.minDays;
-  const summaryDate = isMultiDay && values.endDate?.isValid()
-    ? `${formatThaiDate(values.date)} - ${formatThaiDate(values.endDate)}`
-    : formatThaiDate(values.date);
+  const showLeaveBalanceWarning =
+    leaveBalanceWarning && leaveDays >= leaveBalanceWarning.minDays;
+  const summaryDate =
+    isMultiDay && values.endDate?.isValid()
+      ? `${formatThaiDate(values.date)} - ${formatThaiDate(values.endDate)}`
+      : formatThaiDate(values.date);
   const summaryTime = values.hasTime
     ? `${toTimeString(values.startTime)} - ${toTimeString(values.endTime)} น.`
-    : 'เต็มวัน';
+    : "เต็มวัน";
   const summaryLocation = values.locationName.trim();
-  const showWorkLocationWarning = selectedType?.key === 'wfh'
-    && isWithinRadius(values.coordinates, WORK_LOCATION, WORK_LOCATION_RADIUS_M);
+  const showWorkLocationWarning =
+    selectedType?.key === "wfh" &&
+    isWithinRadius(values.coordinates, WORK_LOCATION, WORK_LOCATION_RADIUS_M);
   const notification = submitError
-    ? { severity: 'error', message: submitError }
+    ? { severity: "error", message: submitError }
     : result
       ? {
-          severity: 'success',
-          message: `ส่งคำขอลาเรียบร้อย${result.reference ? ` · เลขอ้างอิง ${result.reference}` : ''}`,
+          severity: "success",
+          message: `ส่งคำขอลาเรียบร้อย${result.reference ? ` · เลขอ้างอิง ${result.reference}` : ""}`,
         }
       : null;
   const closeNotification = () => {
-    setSubmitError('');
+    setSubmitError("");
     setResult(null);
   };
 
@@ -436,302 +461,321 @@ export default function LeaveForm() {
         elevation={0}
         sx={{
           p: { xs: 2.5, md: 4.5 },
-          border: '1px solid',
-          borderColor: 'divider',
+          border: "1px solid",
+          borderColor: "divider",
           borderRadius: 4,
         }}
       >
         <Stack spacing={4}>
-        <Stack spacing={2}>
-          <SectionTitle
-            index="01"
-            title="ใครลา และลาประเภทไหน"
-            subtitle="เลือกชื่อจากรายชื่อ และประเภทการลา"
-            required
-          />
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-              gap: 2,
-            }}
-          >
-            <UserSearchField
-              value={values.user}
-              options={USERS}
-              onChange={(user) => setField('user', user)}
-              error={errors.user}
-              helperText="พิมพ์เพื่อค้นหา หรือเลือกจากรายชื่อ"
+          <Stack spacing={2}>
+            <SectionTitle
+              index="01"
+              title="ระบุชื่อคนที่ลา และประเภทการลา"
+              subtitle=""
+              required
             />
-
-            <FormControl error={Boolean(errors.typeId)} fullWidth>
-              <InputLabel id="type-label">ประเภทการลา</InputLabel>
-              <Select
-                labelId="type-label"
-                label="ประเภทการลา"
-                value={values.typeId}
-                onChange={(event) => setField('typeId', event.target.value)}
-              >
-                {LEAVE_TYPES.map((type) => (
-                  <MenuItem key={type.id} value={type.id}>
-                    {type.label}
-                  </MenuItem>
-                ))}
-              </Select>
-              {errors.typeId && <FormHelperText>{errors.typeId}</FormHelperText>}
-            </FormControl>
-          </Box>
-        </Stack>
-
-        <Divider />
-
-        <Stack spacing={2}>
-          <SectionTitle
-            index="02"
-            title="วันเวลา"
-            subtitle="เลือกวันเดียวหรือหลายวัน และระบุเวลาได้ตามต้องการ"
-            required
-          />
-
-          <FormControl>
-            <RadioGroup
-              row
-              value={values.dayType}
-              onChange={(event) => handleDayTypeChange(event.target.value)}
-            >
-              <FormControlLabel
-                value="multi"
-                control={<Radio />}
-                label="หลายวัน"
-              />
-              <FormControlLabel
-                value="single"
-                control={<Radio />}
-                label="วันเดียว"
-              />
-            </RadioGroup>
-          </FormControl>
-
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: {
-                xs: '1fr',
-                sm: isMultiDay ? '1fr 1fr' : '1fr',
-              },
-              gap: 2,
-            }}
-          >
-            <DatePicker
-              label={isMultiDay ? 'วันที่เริ่มลา' : 'วันที่ลา'}
-              value={values.date}
-              onChange={handleStartDateChange}
-              timezone="Asia/Bangkok"
-              format="DD/MM/YYYY"
-              shouldDisableDate={isWeekend}
-              slotProps={{
-                textField: {
-                  fullWidth: true,
-                  error: Boolean(errors.date),
-                  helperText: errors.date,
-                },
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                gap: 2,
               }}
+            >
+              <UserSearchField
+                value={values.user}
+                options={USERS}
+                onChange={(user) => setField("user", user)}
+                error={errors.user}
+                helperText="พิมพ์เพื่อค้นหา หรือเลือกจากรายชื่อ"
+              />
+
+              <FormControl error={Boolean(errors.typeId)} fullWidth>
+                <InputLabel id="type-label">ประเภทการลา</InputLabel>
+                <Select
+                  labelId="type-label"
+                  label="ประเภทการลา"
+                  value={values.typeId}
+                  onChange={(event) => setField("typeId", event.target.value)}
+                >
+                  {LEAVE_TYPES.map((type) => (
+                    <MenuItem key={type.id} value={type.id}>
+                      {type.label}
+                    </MenuItem>
+                  ))}
+                </Select>
+                {errors.typeId && (
+                  <FormHelperText>{errors.typeId}</FormHelperText>
+                )}
+              </FormControl>
+            </Box>
+          </Stack>
+
+          <Divider />
+
+          <Stack spacing={2}>
+            <SectionTitle
+              index="02"
+              title="ระบุวันที่จะลา"
+              subtitle="เลือกวันเดียวหรือหลายวัน และระบุเวลาได้ตามต้องการ (กรณีหากไม่ได้ระบุเวลาจะถือว่าเป็นการลาทั้งวัน)"
+              required
             />
 
-            {isMultiDay && (
+            <FormControl>
+              <RadioGroup
+                row
+                value={values.dayType}
+                onChange={(event) => handleDayTypeChange(event.target.value)}
+              >
+                <FormControlLabel
+                  value="multi"
+                  control={<Radio />}
+                  label="หลายวัน"
+                />
+                <FormControlLabel
+                  value="single"
+                  control={<Radio />}
+                  label="วันเดียว"
+                />
+              </RadioGroup>
+            </FormControl>
+
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "1fr",
+                  sm: isMultiDay ? "1fr 1fr" : "1fr",
+                },
+                gap: 2,
+              }}
+            >
               <DatePicker
-                label="วันสิ้นสุด"
-                value={values.endDate}
-                onChange={(value) => setField('endDate', value)}
+                label={isMultiDay ? "วันที่เริ่มลา" : "วันที่ลา"}
+                value={values.date}
+                onChange={handleStartDateChange}
                 timezone="Asia/Bangkok"
                 format="DD/MM/YYYY"
-                minDate={values.date?.isValid() ? values.date.add(1, 'day') : undefined}
                 shouldDisableDate={isWeekend}
                 slotProps={{
                   textField: {
                     fullWidth: true,
-                    error: Boolean(errors.endDate),
-                    helperText: errors.endDate,
+                    error: Boolean(errors.date),
+                    helperText: errors.date,
                   },
                 }}
               />
-            )}
-          </Box>
 
-          {showMedicalCertificateWarning && (
-            <Alert severity="warning">{MEDICAL_CERTIFICATE_MESSAGE}</Alert>
-          )}
-
-          {showLeaveBalanceWarning && (
-            <Alert severity="warning">{leaveBalanceWarning.message}</Alert>
-          )}
-
-          <FormControlLabel
-            control={(
-              <Checkbox
-                checked={values.hasTime}
-                onChange={(event) => setField('hasTime', event.target.checked)}
-              />
-            )}
-            label="ระบุเวลา"
-          />
-
-          {values.hasTime && (
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-                gap: 2,
-              }}
-            >
-              <TimePicker
-                label="เวลาเริ่ม"
-                value={values.startTime}
-                onChange={(value) => setField('startTime', value)}
-                timezone="Asia/Bangkok"
-                ampm={false}
-                format="HH:mm"
-                slotProps={{
-                  textField: {
-                    fullWidth: true,
-                    error: Boolean(errors.startTime),
-                    helperText: errors.startTime,
-                  },
-                }}
-              />
-              <TimePicker
-                label="เวลาสิ้นสุด"
-                value={values.endTime}
-                onChange={(value) => setField('endTime', value)}
-                timezone="Asia/Bangkok"
-                ampm={false}
-                format="HH:mm"
-                slotProps={{
-                  textField: {
-                    fullWidth: true,
-                    error: Boolean(errors.endTime),
-                    helperText: errors.endTime,
-                  },
-                }}
-              />
-            </Box>
-          )}
-        </Stack>
-
-        <Divider />
-
-        <Stack spacing={2}>
-          <SectionTitle
-            index="03"
-            title="รายละเอียด"
-            subtitle={
-              selectedType?.requireReason
-                ? 'ลากิจต้องระบุรายละเอียด'
-                : 'ไม่บังคับสำหรับประเภทการลานี้'
-            }
-            required={selectedType?.requireReason}
-          />
-          <TextField
-            label="รายละเอียด"
-            value={values.reason}
-            onChange={(event) => setField('reason', event.target.value)}
-            multiline
-            minRows={3}
-            fullWidth
-            required={selectedType?.requireReason}
-            autoComplete="off"
-            error={Boolean(errors.reason)}
-            helperText={errors.reason || 'อธิบายเหตุผลการลาโดยย่อ'}
-            slotProps={{
-              htmlInput: {
-                autoComplete: 'off',
-                autoCorrect: 'off',
-                autoCapitalize: 'off',
-                spellCheck: false,
-              },
-            }}
-            placeholder="เช่น ไปธุระที่หน่วยงานราชการ"
-          />
-        </Stack>
-
-        {selectedType?.key === 'wfh' && (
-          <>
-            <Divider />
-
-            <Stack spacing={2}>
-              <SectionTitle
-                index="04"
-                title="สถานที่"
-                subtitle="WFH / ทำงานนอกสถานที่ ต้องกรอกชื่อสถานที่หรือปักหมุดอย่างน้อย 1 อย่าง"
-                required
-              />
-              <LocationSearchField
-                value={values.locationName}
-                onChange={handleLocationTextChange}
-                error={errors.location}
-                helperText={errors.location || 'เช่น บ้าน, co-working space หรือชื่อบริษัทลูกค้า'}
-              />
-              <MapPicker
-                value={values.coordinates}
-                onChange={handleMapChange}
-              />
-              {showWorkLocationWarning && (
-                <Alert severity="warning">{WORK_LOCATION_WARNING}</Alert>
+              {isMultiDay && (
+                <DatePicker
+                  label="วันสิ้นสุด"
+                  value={values.endDate}
+                  onChange={(value) => setField("endDate", value)}
+                  timezone="Asia/Bangkok"
+                  format="DD/MM/YYYY"
+                  minDate={
+                    values.date?.isValid()
+                      ? values.date.add(1, "day")
+                      : undefined
+                  }
+                  shouldDisableDate={isWeekend}
+                  slotProps={{
+                    textField: {
+                      fullWidth: true,
+                      error: Boolean(errors.endDate),
+                      helperText: errors.endDate,
+                    },
+                  }}
+                />
               )}
-            </Stack>
+            </Box>
 
-            <Divider />
-          </>
-        )}
+            {showMedicalCertificateWarning && (
+              <Alert severity="warning">{MEDICAL_CERTIFICATE_MESSAGE}</Alert>
+            )}
 
-        <Stack spacing={2}>
-          <SectionTitle
-            index={selectedType?.key === 'wfh' ? '05' : '04'}
-            title="ยืนยันและส่ง"
-            subtitle="ตรวจสอบข้อมูลก่อนส่ง"
-            required
-          />
+            {showLeaveBalanceWarning && (
+              <Alert severity="warning">{leaveBalanceWarning.message}</Alert>
+            )}
 
-          <Turnstile
-            ref={turnstileRef}
-            siteKey={SITE_KEY}
-            onSuccess={setTurnstileToken}
-            onExpire={() => setTurnstileToken('')}
-            onError={() => setTurnstileToken('')}
-            options={{ theme: 'auto', language: 'th' }}
-          />
-          {errors.turnstile && (
-            <Typography variant="body2" color="error">
-              {errors.turnstile}
-            </Typography>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={values.hasTime}
+                  onChange={(event) =>
+                    setField("hasTime", event.target.checked)
+                  }
+                />
+              }
+              label="ระบุเวลา"
+            />
+
+            {values.hasTime && (
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                  gap: 2,
+                }}
+              >
+                <TimePicker
+                  label="เวลาเริ่ม"
+                  value={values.startTime}
+                  onChange={(value) => setField("startTime", value)}
+                  timezone="Asia/Bangkok"
+                  ampm={false}
+                  format="HH:mm"
+                  slotProps={{
+                    textField: {
+                      fullWidth: true,
+                      error: Boolean(errors.startTime),
+                      helperText: errors.startTime,
+                    },
+                  }}
+                />
+                <TimePicker
+                  label="เวลาสิ้นสุด"
+                  value={values.endTime}
+                  onChange={(value) => setField("endTime", value)}
+                  timezone="Asia/Bangkok"
+                  ampm={false}
+                  format="HH:mm"
+                  slotProps={{
+                    textField: {
+                      fullWidth: true,
+                      error: Boolean(errors.endTime),
+                      helperText: errors.endTime,
+                    },
+                  }}
+                />
+              </Box>
+            )}
+          </Stack>
+
+          <Divider />
+
+          <Stack spacing={2}>
+            <SectionTitle
+              index="03"
+              title="รายละเอียด"
+              subtitle={
+                selectedType?.requireReason
+                  ? `กรุณาระบุรายละเอียดเพิ่มเติม`
+                  : "ไม่บังคับสำหรับประเภทการลานี้"
+              }
+              required={selectedType?.requireReason}
+            />
+            <TextField
+              label="รายละเอียด"
+              value={values.reason}
+              onChange={(event) => setField("reason", event.target.value)}
+              multiline
+              minRows={3}
+              fullWidth
+              required={selectedType?.requireReason}
+              autoComplete="off"
+              error={Boolean(errors.reason)}
+              helperText={errors.reason || "อธิบายเหตุผลการลาโดยย่อ"}
+              slotProps={{
+                htmlInput: {
+                  autoComplete: "off",
+                  autoCorrect: "off",
+                  autoCapitalize: "off",
+                  spellCheck: false,
+                },
+              }}
+              placeholder={
+                selectedType?.key === "sick"
+                  ? "เช่น มีอาการไข้ ต้องพักรักษาตัว"
+                  : "เช่น ไปธุระที่หน่วยงานราชการ"
+              }
+            />
+          </Stack>
+
+          {selectedType?.key === "wfh" && (
+            <>
+              <Divider />
+
+              <Stack spacing={2}>
+                <SectionTitle
+                  index="04"
+                  title="สถานที่"
+                  subtitle="WFH / ทำงานนอกสถานที่ ต้องกรอกชื่อสถานที่หรือปักหมุดอย่างน้อย 1 อย่าง"
+                  required
+                />
+                <LocationSearchField
+                  value={values.locationName}
+                  onChange={handleLocationTextChange}
+                  error={errors.location}
+                  helperText={
+                    errors.location ||
+                    "เช่น บ้าน, co-working space หรือชื่อบริษัทลูกค้า"
+                  }
+                />
+                <MapPicker
+                  value={values.coordinates}
+                  onChange={handleMapChange}
+                />
+                {showWorkLocationWarning && (
+                  <Alert severity="warning">{WORK_LOCATION_WARNING}</Alert>
+                )}
+              </Stack>
+
+              <Divider />
+            </>
           )}
 
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-            <Button
-              type="submit"
-              variant="contained"
-              size="large"
-              disabled={submitting}
-              startIcon={
-                submitting ? <CircularProgress size={18} color="inherit" /> : <SendIcon />
-              }
-              sx={{ flex: 1 }}
-            >
-              {submitting ? 'กำลังส่ง…' : 'ตรวจสอบแบบฟอร์ม'}
-            </Button>
-            <Button
-              type="button"
-              variant="outlined"
-              color="inherit"
-              size="large"
-              startIcon={<RestartAltIcon />}
-              onClick={handleReset}
-              disabled={submitting}
-            >
-              ล้างฟอร์ม
-            </Button>
+          <Stack spacing={2}>
+            <SectionTitle
+              index={selectedType?.key === "wfh" ? "05" : "04"}
+              title="ตรวจสอบและยืนยัน"
+              subtitle="ตรวจสอบข้อมูลก่อนยืนยันการบันทึก"
+              required
+            />
+
+            <Turnstile
+              ref={turnstileRef}
+              siteKey={SITE_KEY}
+              onSuccess={setTurnstileToken}
+              onExpire={() => setTurnstileToken("")}
+              onError={() => setTurnstileToken("")}
+              options={{ theme: "auto", language: "th" }}
+            />
+            {errors.turnstile && (
+              <Typography variant="body2" color="error">
+                {errors.turnstile}
+              </Typography>
+            )}
+
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+              <Button
+                type="submit"
+                variant="contained"
+                size="large"
+                disabled={submitting}
+                startIcon={
+                  submitting ? (
+                    <CircularProgress size={18} color="inherit" />
+                  ) : (
+                    <SendIcon />
+                  )
+                }
+                sx={{ flex: 1 }}
+              >
+                {submitting ? "กำลังส่ง…" : "ตรวจสอบแบบฟอร์ม"}
+              </Button>
+              <Button
+                type="button"
+                variant="outlined"
+                color="inherit"
+                size="large"
+                startIcon={<RestartAltIcon />}
+                onClick={handleReset}
+                disabled={submitting}
+              >
+                ล้างฟอร์ม
+              </Button>
+            </Stack>
           </Stack>
-        </Stack>
         </Stack>
       </Paper>
 
@@ -743,7 +787,7 @@ export default function LeaveForm() {
         aria-labelledby="leave-summary-title"
       >
         <DialogTitle id="leave-summary-title" sx={{ fontWeight: 800 }}>
-          ตรวจสอบข้อมูลก่อนส่ง
+          ตรวจสอบข้อมูลก่อนบันทึก
         </DialogTitle>
         <DialogContent dividers>
           <Stack spacing={1.75} sx={{ py: 0.5 }}>
@@ -756,12 +800,24 @@ export default function LeaveForm() {
             <SummaryRow label="เวลา" value={summaryTime} />
             <SummaryRow
               label="รายละเอียด"
-              value={values.reason.trim() || 'ไม่ได้ระบุ'}
+              value={values.reason.trim() || "ไม่ได้ระบุ"}
             />
-            {selectedType?.key === 'wfh' && (
+            {selectedType?.key === "wfh" && (
               <SummaryRow label="สถานที่" value={summaryLocation} />
             )}
           </Stack>
+          <Typography sx={{ mt: 2, color: "red" }}>
+            หากต้องการแก้ไขหรือลบรายการลาหลังจากดำเนินการบันทึกแล้ว
+            ให้เข้าไปที่{" "}
+            <a
+              href="https://teamup.com/ks6e1g389wa83u5u9i"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Teamup
+            </a>&nbsp;
+            เพื่อดำเนินการต่อ
+          </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2, gap: 1 }}>
           <Button
@@ -778,30 +834,34 @@ export default function LeaveForm() {
             onClick={handleConfirmSubmit}
             disabled={submitting}
             startIcon={
-              submitting ? <CircularProgress size={18} color="inherit" /> : <SendIcon />
+              submitting ? (
+                <CircularProgress size={18} color="inherit" />
+              ) : (
+                <SendIcon />
+              )
             }
           >
-            {submitting ? 'กำลังส่ง…' : 'บันทึกข้อมูล'}
+            {submitting ? "กำลังส่ง…" : "บันทึกข้อมูล"}
           </Button>
         </DialogActions>
       </Dialog>
 
       <Snackbar
         open={Boolean(notification)}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-        autoHideDuration={notification?.severity === 'success' ? 5000 : null}
+        anchorOrigin={{ vertical: "top", horizontal: "center" }}
+        autoHideDuration={notification?.severity === "success" ? 5000 : null}
         onClose={(event, reason) => {
-          if (reason === 'clickaway') return;
+          if (reason === "clickaway") return;
           closeNotification();
         }}
         sx={{
           top: {
-            xs: 'calc(env(safe-area-inset-top, 0px) + 12px)',
-            sm: 'calc(env(safe-area-inset-top, 0px) + 16px)',
+            xs: "calc(env(safe-area-inset-top, 0px) + 12px)",
+            sm: "calc(env(safe-area-inset-top, 0px) + 16px)",
           },
-          left: { xs: 12, sm: '50%' },
-          right: { xs: 12, sm: 'auto' },
-          transform: { xs: 'none', sm: 'translateX(-50%)' },
+          left: { xs: 12, sm: "50%" },
+          right: { xs: 12, sm: "auto" },
+          transform: { xs: "none", sm: "translateX(-50%)" },
         }}
       >
         {notification && (
@@ -809,9 +869,9 @@ export default function LeaveForm() {
             severity={notification.severity}
             onClose={closeNotification}
             sx={{
-              width: { xs: '100%', sm: 'auto' },
-              maxWidth: 'min(560px, calc(100vw - 24px))',
-              alignItems: 'center',
+              width: { xs: "100%", sm: "auto" },
+              maxWidth: "min(560px, calc(100vw - 24px))",
+              alignItems: "center",
               borderRadius: 3,
               boxShadow: 8,
             }}

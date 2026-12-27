@@ -28,7 +28,7 @@ export const LEAVE_TYPES = [
     id: '16055368',
     key: 'sick',
     label: 'ลาป่วย',
-    requireReason: false,
+    requireReason: true,
     requireLocation: false,
   },
   {

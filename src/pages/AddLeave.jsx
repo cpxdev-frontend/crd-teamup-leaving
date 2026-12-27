@@ -6,18 +6,8 @@ export default function AddLeave() {
   return (
     <Container maxWidth="md" sx={{ py: { xs: 5, md: 8 } }}>
       <Stack spacing={1.5} sx={{ mb: 4 }}>
-        <Typography
-          variant="overline"
-          sx={{
-            color: "primary.main",
-            fontWeight: 800,
-            letterSpacing: "0.16em",
-          }}
-        >
-          ONE TEAM · ONE LEAVE REQUEST
-        </Typography>
         <Typography variant="h3" component="h1">
-          CRD - CHG Leaving Form (To Teamup.com)
+          Leaving Form
         </Typography>
         <Typography
           variant="body1"
@@ -35,16 +25,6 @@ export default function AddLeave() {
           </a>{" "}
           เหมือนกับช่องทางเดิม
         </Typography>
-        <Stack
-          direction="row"
-          spacing={1}
-          useFlexGap
-          sx={{ flexWrap: "wrap", pt: 1 }}
-        >
-          <Chip label={BANGKOK_LABEL} size="small" />
-          <Chip label="ลาวันเดียว หรือหลายวัน พร้อมระบุเวลา" size="small" />
-          <Chip label="ปักหมุดสถานที่ได้" size="small" />
-        </Stack>
       </Stack>
 
       <LeaveForm />

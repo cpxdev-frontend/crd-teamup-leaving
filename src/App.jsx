@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AppBar,
   Box,
@@ -45,6 +45,10 @@ export default function App() {
   const [mode, setMode] = useState(getInitialMode);
   const theme = useMemo(() => buildTheme(mode), [mode]);
   const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [pathname]);
 
   const toggleMode = () => {
     setMode((current) => {
